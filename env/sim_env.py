@@ -1,0 +1,163 @@
+"""
+Gym‑like wrapper around the MuJoCo pen→cup environment.
+
+This module provides a simple class `PenCupEnv` with `reset()`, `step(action)`
+and `render()` methods.  It loads the MuJoCo scene from `mujoco_scene.xml`
+and exposes a continuous action space corresponding to 6‑DoF end‑effector
+motions (Δx, Δy, Δz, Δyaw) plus a gripper open/close scalar.  Observations
+include an RGB image from the fixed camera and optionally proprioception
+(end‑effector pose).
+
+Student tasks:
+  - You should **not** need to modify this file for the core coursework.
+  - Feel free to inspect and adjust physical parameters (e.g., object sizes
+    or camera poses) as you iterate on the project.
+
+Requirements:
+  - `mujoco` and `mujoco-python` packages must be installed.
+  - `numpy` and `cv2` for image processing.
+"""
+
+import os
+from typing import Tuple, Dict, Optional
+
+import numpy as np
+
+try:
+    import mujoco
+    import mujoco.viewer
+except ImportError as e:
+    raise ImportError(
+        "MuJoCo and mujoco-python are required. Install via pip install mujoco==3.1.0"
+    ) from e
+
+
+class PenCupEnv:
+    def __init__(
+        self,
+        xml_path: Optional[str] = None,
+        image_size: int = 224,
+        include_proprio: bool = False,
+    ):
+        """Initialize the environment.
+
+        Args:
+            xml_path: Optional override path to the MuJoCo scene XML.  If None,
+                uses the default `mujoco_scene.xml` in the same folder.
+            image_size: Square size (pixels) for rendered RGB observations.
+            include_proprio: Whether to include end‑effector pose in the observation.
+        """
+        if xml_path is None:
+            this_dir = os.path.dirname(os.path.realpath(__file__))
+            xml_path = os.path.join(this_dir, "mujoco_scene.xml")
+        if not os.path.exists(xml_path):
+            raise FileNotFoundError(f"MuJoCo scene file not found: {xml_path}")
+
+        self.model = mujoco.MjModel.from_xml_path(xml_path)
+        self.data = mujoco.MjData(self.model)
+        self.image_size = image_size
+        self.include_proprio = include_proprio
+
+        # Set up offscreen renderer
+        self._renderer = mujoco.Renderer(self.model, width=image_size, height=image_size)
+
+        # Save initial state for deterministic resets
+        self._initial_state = self.data.qpos.copy(), self.data.qvel.copy()
+
+    def reset(self) -> Dict[str, np.ndarray]:
+        """Reset the environment to a random initial state.
+
+        Randomizes the pen yaw and position within a small region.  Resets
+        velocities to zero.  Returns the initial observation.
+        """
+        # Restore initial joint positions/velocities
+        qpos, qvel = self._initial_state
+        self.data.qpos[:] = qpos
+        self.data.qvel[:] = qvel
+
+        # Randomize pen yaw and xy position within ±0.05 m
+        pen_body_id = self.model.body("pen").id
+        # Find pen position indices (3 translation + 4 quaternion)
+        # For simplicity, we treat pen as free joint at qpos indices 0:7
+        # TODO: generalize using model.jnt_posadr etc.
+        # random xy translation
+        dx = np.random.uniform(-0.05, 0.05)
+        dy = np.random.uniform(-0.05, 0.05)
+        self.data.qpos[0] = qpos[0] + dx
+        self.data.qpos[1] = qpos[1] + dy
+        # random yaw (rotation about z axis)
+        yaw = np.random.uniform(-np.pi, np.pi)
+        quat = mujoco.quat_z2axisangle(yaw)
+        self.data.qpos[3:7] = quat
+
+        mujoco.mj_forward(self.model, self.data)
+        return self._get_obs()
+
+    def step(self, action: np.ndarray) -> Tuple[Dict[str, np.ndarray], float, bool, dict]:
+        """Step the environment forward one time step.
+
+        Args:
+            action: Numpy array of shape (5,) containing [Δx, Δy, Δz, Δyaw, gripper].
+
+        Returns:
+            obs: Observation dictionary
+            reward: Always 0 (sparse reward environment)
+            done: Episode termination flag
+            info: Additional info (empty)
+        """
+        assert action.shape == (5,), f"Expected action of shape (5,), got {action.shape}"
+        # Update pen pose and gripper logic here.
+        # In this skeleton, we simply integrate the end‑effector motion directly onto the pen.
+        # NOTE: This is a placeholder.  A proper controller should translate end‑effector
+        #       commands to joint torques or positions.  Feel free to implement your own.
+        # Apply translation to pen qpos
+        self.data.qpos[0:3] += action[0:3]
+        # Apply yaw rotation
+        # Convert quaternion to axis‑angle, apply delta yaw, convert back
+        quat = self.data.qpos[3:7]
+        yaw_old = mujoco.quat2zaxisangle(quat)
+        yaw_new = yaw_old + action[3]
+        new_quat = mujoco.quat_z2axisangle(yaw_new)
+        self.data.qpos[3:7] = new_quat
+
+        # Step the simulation forward
+        mujoco.mj_step(self.model, self.data)
+
+        # Termination logic: end after fixed horizon or when pen in cup
+        done = False  # you may implement a termination condition
+        reward = 0.0
+        info = {}
+        return self._get_obs(), reward, done, info
+
+    def _get_obs(self) -> Dict[str, np.ndarray]:
+        """Render the current frame and package observations."""
+        # Render RGB image
+        self._renderer.update_scene(self.data, camera_name="cam")
+        rgb = self._renderer.render().copy()
+        obs = {"rgb": rgb}
+        if self.include_proprio:
+            obs["proprio"] = self.data.qpos.copy()
+        return obs
+
+    def render(self) -> np.ndarray:
+        """Return the current RGB observation for interactive inspection."""
+        return self._get_obs()["rgb"]
+
+    def close(self):
+        """Clean up any Mujoco viewer resources (optional)."""
+        # In offscreen mode there's nothing to close, but viewer requires cleanup
+        pass
+
+
+if __name__ == "__main__":
+    env = PenCupEnv(image_size=256)
+    obs = env.reset()
+    print("Initial observation keys:", obs.keys())
+    for _ in range(10):
+        random_action = np.zeros(5)
+        obs, reward, done, info = env.step(random_action)
+        if done:
+            break
+    import cv2
+    cv2.imwrite("initial_frame.png", obs["rgb"])
+    print("Wrote initial frame to initial_frame.png")
