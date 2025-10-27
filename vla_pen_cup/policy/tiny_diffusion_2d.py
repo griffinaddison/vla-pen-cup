@@ -17,7 +17,7 @@ In this skeleton, you must fill in the training loop and sampling
 procedure.  You can use a simple MLP as the denoiser.
 """
 
-from typing import Tuple
+from typing import Tuple, Optional
 
 import numpy as np
 import torch
