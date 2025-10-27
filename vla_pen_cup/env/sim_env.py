@@ -83,6 +83,15 @@ class PenCupEnv:
         # Set up offscreen renderer
         self._renderer = mujoco.Renderer(self.model, width=image_size, height=image_size)
 
+        # Locate pen freejoint indices robustly via joint name
+        pen_jid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "pen_free")
+        if pen_jid < 0:
+            raise RuntimeError("Could not find joint named 'pen_free' in the model. Ensure XML defines <freejoint name=\"pen_free\"/> under the pen body.")
+        self._pen_qpos_adr = int(self.model.jnt_qposadr[pen_jid])  # start index in qpos
+        # Convenience slices for position (x,y,z) and quaternion (w,x,y,z)
+        self._pen_pos_slice = slice(self._pen_qpos_adr, self._pen_qpos_adr + 3)
+        self._pen_quat_slice = slice(self._pen_qpos_adr + 3, self._pen_qpos_adr + 7)
+
         # Save initial state for deterministic resets
         self._initial_state = self.data.qpos.copy(), self.data.qvel.copy()
 
@@ -104,11 +113,11 @@ class PenCupEnv:
         # random xy translation
         dx = np.random.uniform(-0.05, 0.05)
         dy = np.random.uniform(-0.05, 0.05)
-        self.data.qpos[0] = qpos[0] + dx
-        self.data.qpos[1] = qpos[1] + dy
+        self.data.qpos[self._pen_qpos_adr + 0] = qpos[self._pen_qpos_adr + 0] + dx
+        self.data.qpos[self._pen_qpos_adr + 1] = qpos[self._pen_qpos_adr + 1] + dy
         # random yaw (rotation about z axis)
         yaw = np.random.uniform(-np.pi, np.pi)
-        self.data.qpos[3:7] = _quat_from_yaw_z(yaw)
+        self.data.qpos[self._pen_quat_slice] = _quat_from_yaw_z(yaw)
 
         mujoco.mj_forward(self.model, self.data)
         return self._get_obs()
@@ -131,12 +140,12 @@ class PenCupEnv:
         # NOTE: This is a placeholder.  A proper controller should translate end‑effector
         #       commands to joint torques or positions.  Feel free to implement your own.
         # Apply translation to pen qpos
-        self.data.qpos[0:3] += action[0:3]
+        self.data.qpos[self._pen_pos_slice] += action[0:3]
         # Apply yaw rotation about Z using quaternion math
-        quat = self.data.qpos[3:7].copy()  # [qw, qx, qy, qz]
+        quat = self.data.qpos[self._pen_quat_slice].copy()  # [qw, qx, qy, qz]
         yaw_old = _yaw_from_quat_z(quat)
         yaw_new = yaw_old + float(action[3])
-        self.data.qpos[3:7] = _quat_from_yaw_z(yaw_new)
+        self.data.qpos[self._pen_quat_slice] = _quat_from_yaw_z(yaw_new)
 
         # Step the simulation forward
         mujoco.mj_step(self.model, self.data)
