@@ -1,27 +1,31 @@
 <!--
   Minimal MuJoCo scene for the pen→cup task.
-  This file defines a table, a cup (upright cylinder), a pen (long cylinder),
+  This file defines a table, a cup (upright cylinder), a free-floating pen,
   and a fixed camera.  Values here are placeholders and should be tuned.
 -->
 <mujoco model="pen_cup_scene">
   <option timestep="0.005" gravity="0 0 -9.81"/>
+
+  <!-- Single worldbody containing all geoms, bodies, and camera -->
   <worldbody>
-    <!-- Table: fixed body at z=0 -->
+    <!-- Table: fixed geom at z=0 -->
     <geom name="table" type="box" size="0.4 0.4 0.01" pos="0 0 0" rgba="0.8 0.8 0.8 1"/>
 
-    <!-- Cup: a simple cylinder with open top -->
+    <!-- Cup: fixed to the world (no joint) -->
     <body name="cup" pos="0.2 0.0 0.01">
       <geom name="cup_body" type="cylinder" size="0.035 0.05" pos="0 0 0.05" mass="0.2" rgba="0.9 0.7 0.2 1" friction="0.8 0.1 0.1"/>
     </body>
 
-    <!-- Pen: cylindrical body; will be repositioned at reset -->
-    <body name="pen" pos="-0.2 0 0.05" quat="0 0 0 1">
+    <!-- Pen: free joint so it is movable (7-DoF in qpos) -->
+    <body name="pen" pos="-0.2 0 0.05" quat="1 0 0 0">
+      <freejoint/>
       <geom name="pen_body" type="cylinder" size="0.007 0.08" pos="0 0 0" mass="0.05" rgba="0.2 0.2 0.8 1" friction="0.6 0.1 0.1"/>
     </body>
-  </worldbody>
-  <actuator/>
-  <!-- Camera: top‑front view.  Adjust position/orientation as needed. -->
-  <worldbody>
+
+    <!-- Camera: top‑front view.  Adjust as needed. -->
     <camera name="cam" pos="0.0 -0.5 0.5" quat="0.7 0.0 0.7 0.0" />
   </worldbody>
+
+  <actuator/>
 </mujoco>
+
