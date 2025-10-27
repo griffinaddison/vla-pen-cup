@@ -2,7 +2,7 @@ import argparse
 import os
 import numpy as np
 import cv2
-from ..env.sim_env import PenCupEnv
+from vla_pen_cup.env.sim_env import PenCupEnv
 
 
 def main():

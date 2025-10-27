@@ -1,8 +1,8 @@
 import argparse
 import torch
 
-from ..env.sim_env import PenCupEnv
-from ..policy.diffusion_policy import DiffusionPolicy
+from vla_pen_cup.env.sim_env import PenCupEnv
+from vla_pen_cup.policy.diffusion_policy import DiffusionPolicy
 
 
 def run_episode(env, policy, horizon, device='cpu'):

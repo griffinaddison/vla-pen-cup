@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vla-pen-cup"
+version = "0.1.0"
+description = "VLA pen→cup project: data, env, policy, and scripts"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "", email = "" }]
+dependencies = []
+
+[project.scripts]
+vla-train = "vla_pen_cup.policy.train:main"
+vla-eval-sim = "vla_pen_cup.eval.eval_sim:main"
+vla-eval-real = "vla_pen_cup.eval.eval_real:main"
+vla-collect-teleop-sim = "vla_pen_cup.scripts.collect_teleop_sim:main"
+vla-collect-teleop-real = "vla_pen_cup.scripts.collect_teleop_real:main"
+
+[tool.setuptools]
+packages = [
+  "vla_pen_cup",
+  "vla_pen_cup.data",
+  "vla_pen_cup.env",
+  "vla_pen_cup.eval",
+  "vla_pen_cup.policy",
+  "vla_pen_cup.ros2_bridge",
+  "vla_pen_cup.scripts",
+]
+

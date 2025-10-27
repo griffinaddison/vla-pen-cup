@@ -1,7 +1,7 @@
 import rclpy
 from rclpy.node import Node
 import torch
-from ..policy.diffusion_policy import DiffusionPolicy
+from vla_pen_cup.policy.diffusion_policy import DiffusionPolicy
 
 
 class PolicyNode(Node):

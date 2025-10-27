@@ -16,8 +16,8 @@ import argparse
 import os
 import torch
 
-from ..data.datasets import PenCupDataset, list_demo_files
-from .diffusion_policy import DiffusionPolicy
+from vla_pen_cup.data.datasets import PenCupDataset, list_demo_files
+from vla_pen_cup.policy.diffusion_policy import DiffusionPolicy
 
 
 def main():

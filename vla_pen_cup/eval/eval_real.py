@@ -1,6 +1,6 @@
 import argparse
 import torch
-from ..policy.diffusion_policy import DiffusionPolicy
+from vla_pen_cup.policy.diffusion_policy import DiffusionPolicy
 
 
 def main():

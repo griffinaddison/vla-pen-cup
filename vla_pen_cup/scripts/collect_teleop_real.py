@@ -1,7 +1,7 @@
 import argparse
 import os
 import numpy as np
-from ..env.sim_env import PenCupEnv  # replace with real robot env when available
+from vla_pen_cup.env.sim_env import PenCupEnv  # replace with real robot env when available
 
 
 def main():

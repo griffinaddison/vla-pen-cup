@@ -27,8 +27,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .backbones import build_vision_encoder, build_text_encoder
-from ..data.datasets import PenCupDataset
+from vla_pen_cup.policy.backbones import build_vision_encoder, build_text_encoder
+from vla_pen_cup.data.datasets import PenCupDataset
 
 
 class DiffusionPolicy(nn.Module):
